@@ -13,7 +13,7 @@ const getMessages = () => {
       try {
         if (!selectedUsers?._id) return;
         const res = await axios.get(
-          `http://localhost:3000/api/message/get/${selectedUsers._id}`,
+          `http://localhost:8000/api/message/get/${selectedUsers._id}`,
           {
             withCredentials: true,
           },

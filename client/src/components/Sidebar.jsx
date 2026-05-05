@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo, useRef } from "react";
-import { Search, Command, Bell, LogOut } from "lucide-react";
+import { Search, Bell, LogOut } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -22,11 +22,11 @@ const Sidebar = () => {
     typingUsers,
     lastSeenMap,
     lastActivityMap,
-    socket, 
+    socket,
   } = useSelector((state) => state.user);
 
   const [search, setSearch] = useState("");
-  const [unreadMap, setUnreadMap] = useState({}); // 🔴 Local state for unread badges
+  const [unreadMap, setUnreadMap] = useState({});
 
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -34,12 +34,12 @@ const Sidebar = () => {
   const onlineUsersSet = useMemo(() => new Set(onlineUsers || []), [onlineUsers]);
   const typingUsersSet = useMemo(() => new Set(typingUsers || []), [typingUsers]);
 
-  // 🔔 Online Sound
+  // 🔔 Online sound
   const notifiedUsers = useRef(new Set());
   const onlineSound = useRef(new Audio("/sounds/online.mp3"));
 
   useEffect(() => {
-    onlineUsers?.forEach((id) => {
+    (onlineUsers || []).forEach((id) => {
       if (!notifiedUsers.current.has(id)) {
         onlineSound.current.play().catch(() => {});
         notifiedUsers.current.add(id);
@@ -47,11 +47,11 @@ const Sidebar = () => {
     });
   }, [onlineUsers]);
 
-  // 🔴 NEW: Handle Unread Messages
+  // 🔴 Handle unread messages
   useEffect(() => {
     if (!socket) return;
+
     const handleMessage = (msg) => {
-      // If message is from someone we are NOT currently talking to, increase badge
       if (msg.sender !== selectedUsers?._id) {
         setUnreadMap((prev) => ({
           ...prev,
@@ -59,17 +59,18 @@ const Sidebar = () => {
         }));
       }
     };
+
     socket.on("newMessage", handleMessage);
+
     return () => socket.off("newMessage", handleMessage);
   }, [socket, selectedUsers]);
 
-  // Reset unread count when selecting a user
   const handleSelectUser = (user) => {
     dispatch(setSelectedUsers(user));
     setUnreadMap((prev) => ({ ...prev, [user._id]: 0 }));
   };
 
-  // 🔐 Auth Guard
+  // 🔐 Auth guard
   useEffect(() => {
     if (!userData) navigate("/login");
   }, [userData, navigate]);
@@ -78,7 +79,7 @@ const Sidebar = () => {
   const handleLogout = async (e) => {
     e.preventDefault();
     try {
-      await axios.get("http://localhost:3000/api/auth/logout", {
+      await axios.get("http://localhost:8000/api/auth/logout", {
         withCredentials: true,
       });
       dispatch(setUserData(null));
@@ -111,13 +112,18 @@ const Sidebar = () => {
     });
   };
 
-  // 🔍 NEW: Filter users based on search
-  const filteredUsers = otherUsers?.users?.filter((u) => 
-    u.fullname.toLowerCase().includes(search.toLowerCase())
-  );
+  // ✅ SAFE FILTER (FIXED)
+  const filteredUsers = (otherUsers?.users || []).filter((u) => {
+    const name = u?.fullname?.toLowerCase() || "";
+    const email = u?.email?.toLowerCase() || "";
+    const searchText = search?.toLowerCase() || "";
+
+    return name.includes(searchText) || email.includes(searchText);
+  });
 
   return (
     <div className="flex flex-col h-full w-full">
+
       {/* HEADER */}
       <div className="p-6 pb-4">
         <div className="flex justify-between items-center mb-6">
@@ -138,7 +144,7 @@ const Sidebar = () => {
 
       {/* USER LIST */}
       <div className="flex-1 overflow-y-auto px-4 space-y-2">
-        {filteredUsers?.map((u) => {
+        {filteredUsers.map((u) => {
           const presence = getPresence(u._id);
           const isTyping = typingUsersSet.has(u._id);
           const unreadCount = unreadMap[u._id] || 0;
@@ -146,7 +152,7 @@ const Sidebar = () => {
           return (
             <div
               key={u._id}
-              onClick={() => handleSelectUser(u)} // Updated click handler
+              onClick={() => handleSelectUser(u)}
               className={`p-4 rounded-xl cursor-pointer transition relative
                 ${
                   selectedUsers?._id === u._id
@@ -155,29 +161,31 @@ const Sidebar = () => {
                 }`}
             >
               <div className="flex items-center gap-4">
+
                 <div className="relative">
                   <img
-                    src={u.image}
+                    src={u?.image || "/default.png"}
                     className="w-11 h-11 rounded-full object-cover"
                     alt=""
                   />
-                  {/* STATUS DOT */}
                   <span
                     className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-black
                       ${
                         presence === "online"
                           ? "bg-emerald-400 animate-pulse"
                           : presence === "idle"
-                            ? "bg-yellow-400"
-                            : "bg-gray-500"
+                          ? "bg-yellow-400"
+                          : "bg-gray-500"
                       }`}
                   />
                 </div>
 
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-center mb-1">
-                    <p className="font-semibold truncate">{u.fullname}</p>
-                    {/* 🔴 Unread Badge */}
+                    <p className="font-semibold truncate">
+                      {u?.fullname || "Unknown User"}
+                    </p>
+
                     {unreadCount > 0 && (
                       <span className="bg-indigo-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
                         {unreadCount}
@@ -185,7 +193,6 @@ const Sidebar = () => {
                     )}
                   </div>
 
-                  {/* STATUS TEXT */}
                   {isTyping ? (
                     <div className="typing-dots">
                       <span />
@@ -211,9 +218,12 @@ const Sidebar = () => {
       {/* FOOTER */}
       <div className="p-4 border-t border-white/5">
         <div className="flex justify-between items-center">
-          <div onClick={() => navigate("/profile")} className="flex items-center gap-3">
+          <div
+            onClick={() => navigate("/profile")}
+            className="flex items-center gap-3"
+          >
             <img
-              src={userData?.user?.image}
+              src={userData?.user?.image || "/default.png"}
               className="w-9 h-9 rounded-full cursor-pointer"
               alt=""
             />
@@ -224,6 +234,7 @@ const Sidebar = () => {
               <p className="text-[10px] text-emerald-400">Online</p>
             </div>
           </div>
+
           <LogOut
             size={22}
             className="text-white/30 hover:text-red-500 cursor-pointer"

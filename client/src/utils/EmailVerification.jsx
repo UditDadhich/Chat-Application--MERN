@@ -81,7 +81,7 @@ const EmailVerification = () => {
 
     try {
       const result = await axios.post(
-        "http://localhost:3000/api/auth/verifyEmail",
+        "http://localhost:8000/api/auth/verifyEmail",
         { verificationCode },
         { withCredentials: true }
       );

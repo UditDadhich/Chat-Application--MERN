@@ -43,7 +43,7 @@ const ResetPassword = () => {
       // 2. API CALL
       // Sending 'password' in the BODY as requested
       const result = await axios.post(
-        `http://localhost:3000/api/auth/reset-password/${token}`, 
+        `http://localhost:8000/api/auth/reset-password/${token}`, 
         { password }, 
         { withCredentials: true }
       );

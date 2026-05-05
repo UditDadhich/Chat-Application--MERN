@@ -126,7 +126,7 @@ const MessageArea = ({ onBack }) => {
       if (backendImage) formData.append("image", backendImage);
 
       const res = await axios.post(
-        `http://localhost:3000/api/message/send/${selectedUsers._id}`,
+        `http://localhost:8000/api/message/send/${selectedUsers._id}`,
         formData,
         { withCredentials: true },
       );

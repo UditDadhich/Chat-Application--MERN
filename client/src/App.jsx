@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import SignUp from "./pages/SignUp";
 import Login from "./pages/Login";
@@ -9,59 +9,75 @@ import Profile from "./pages/Profile";
 import useGetCurrentUser from "./customHooks/getCurrentUser";
 import getOtherUsers from "./customHooks/getOtherUsers";
 import { io } from "socket.io-client";
-import { setOnlineUsers, setSocket } from "./redux/userSlice";
+import { setOnlineUsers } from "./redux/userSlice";
 import EmailVerification from "./utils/EmailVerification";
 import ForgotPassword from "./utils/ForgotPassword";
 import ResetPassword from "./utils/ResetPassword";
 
 const App = () => {
-  useGetCurrentUser();
+  const { userData } = useSelector((state) => state.user);
+  const dispatch = useDispatch();
+
+  const [loading, setLoading] = useState(true);
+
+  // 🔥 pass loading setter
+  useGetCurrentUser(setLoading);
   getOtherUsers();
-  let { userData, socket, onlineUsers } = useSelector((state) => state.user);
-  let dispatch = useDispatch();
+
+  const [socket, setSocket] = useState(null);
 
   useEffect(() => {
     if (userData) {
-      const socketio = io("http://localhost:3000", {
+      const socketio = io("http://localhost:8000", {
         query: {
           userId: userData?.user._id,
         },
       });
-      dispatch(setSocket(socketio));
+
+      setSocket(socketio);
+
       socketio.on("getOnlineUsers", (users) => {
         dispatch(setOnlineUsers(users));
       });
-      return () => {
-        socketio.close("getOnlineUsers");
-      };
-    } else {
-      if (socket) {
-        socket.close();
-        dispatch(setSocket(null));
-      }
+
+      return () => socketio.close();
     }
   }, [userData]);
 
-   return (
+  // 🔥 WAIT until auth check finishes
+  if (loading) {
+    return (
+      <div className="h-screen flex items-center justify-center text-white">
+        Loading...
+      </div>
+    );
+  }
+
+  return (
     <>
       <Toaster />
       <Routes>
-        <Route
-          path="/signup"
-          element={!userData ? <SignUp /> : <Navigate to="/profile" />}
-        />
-        <Route
-          path="/login"
-          element={!userData ? <Login /> : <Navigate to="/" />}
-        />
+        {/* ✅ FIXED LOGIC */}
         <Route
           path="/"
           element={userData ? <Home /> : <Navigate to="/login" />}
         />
+
+        <Route
+          path="/login"
+          element={!userData ? <Login /> : <Navigate to="/" />}
+        />
+
+        <Route
+          path="/signup"
+          element={!userData ? <SignUp /> : <Navigate to="/" />}
+        />
+
         <Route
           path="/profile"
-          element={userData ? <Profile /> : <Navigate to="/signup" />}
+          element={userData ? <Profile /> : <Navigate to="/login" />}
         />
+
         <Route path="/verify-email" element={<EmailVerification />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password/:token" element={<ResetPassword />} />

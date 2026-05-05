@@ -27,7 +27,7 @@ const ForgotPassword = () => {
     try {
       // API CALL - Adjust endpoint as needed
       const result = await axios.post(
-        "http://localhost:3000/api/auth/forgot-password",
+        "http://localhost:8000/api/auth/forgot-password",
         { email }, // Sending email in body
         { withCredentials: true }
       );
